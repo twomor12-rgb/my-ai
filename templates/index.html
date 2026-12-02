@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f5f6fa;
+  color: #202124;
+}
+
+header {
+  background: #202123;
+  color: white;
+  padding: 18px;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+#chat {
+  max-width: 850px;
+  height: calc(100vh - 145px);
+  overflow-y: auto;
+  margin: auto;
+  padding: 20px;
+}
+
+.message {
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.user {
+  background: #dce9ff;
+  margin-left: 35px;
+}
+
+.ai {
+  background: white;
+  margin-right: 35px;
+}
+
+footer {
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  padding: 15px;
+  background: white;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+input {
+  width: min(700px, 75%);
+  padding: 15px;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  padding: 14px 20px;
+  background: #202123;
+  color: white;
+  cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>MY AI</header>
+
+<main id="chat">
+  <div class="message ai">
+    ຸ*วัสดีครับ ผมคือ MY AI 
+    มีอะไรให้ช่วยเหลือครับ?
+  </div>
+</main>
+
+<footer>
+  <input id="message"
+    placeholder="พิมพ์ข้อความถึง MY AI..."
+    onkeydown="if(event.key==='Enter') sendMessage()">
+  <button onclick="sendMessage()">ส่ง</button>
+</footer>
+
+<script>
+const chat = document.getElementById("chat");
+const history = [];
+
+function addMessage(text, role) {
+  const div = document.createElement("div");
+  div.className = "message " + role;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById("message");
+  const message = input.value.trim();
+
+  if (!message) return;
+
+  input.value = "";
+  addMessage(message, "user");
+
+  const button = document.querySelector("button");
+  button.disabled = true;
+
+  try {
+    const oldHistory = history.slice(-12);
+
+    const res = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message,
+        history: oldHistory
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "ັกิดข้อผิดพลาด");
+    }
+
+    addMessage(data.reply, "ai");
+
+    history.push(
+      { role: "user", content: message },
+      { role: "assistant", content: data.reply }
+    );
+
+    if (history.length > 24) {
+      history.splice(0, history.length - 24);
+    }
+
+  } catch (error) {
+    addMessage("ขออภัย: " + error.message, "ai");
+  } finally {
+    button.disabled = false;
+  }
+}
+</script>
+
+</body>
+</html>
